@@ -1,8 +1,13 @@
 [Core]
 Name = Merge
 Module = main
-DependsOn = Help, GHStatus
+DependsOn = Help
 
 [Documentation]
 Description = A merge bot for GitHub Pull Requests.
 
+[Python]
+Version = 3
+
+[Errbot]
+min = 6.1.0
