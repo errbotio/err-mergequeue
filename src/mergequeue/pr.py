@@ -12,10 +12,11 @@
 #    See the License for the specific language governing permissions and
 #    limitations under the License.
 
-from enum import Enum, auto
-from typing import List, Tuple, Mapping
 import time
-from github_wrapper import PullRequest
+from enum import Enum, auto
+from typing import Any
+
+from github.PullRequest import PullRequest
 
 
 class PR:
@@ -23,7 +24,7 @@ class PR:
     This is our internal representation of a PR.
     """
 
-    def __init__(self, gh_pr: PullRequest, dependents: List['PR'] = None):
+    def __init__(self, gh_pr: PullRequest, dependents: list["PR"] | None = None):
         self.nb = gh_pr.number
         self.blessed = False
         self.url = gh_pr.html_url
@@ -35,55 +36,65 @@ class PR:
         reviews = gh_pr.get_reviews()
         reviewers = []
         for review in reversed(list(reviews)):
-            if review.user.login not in reviewers:
-                if review.state != 'COMMENTED':
+            if review.user is not None and review.user.login not in reviewers:
+                if review.state != "COMMENTED":
                     reviewers.append(review.user.login)
-                    if review.state == 'APPROVED':
+                    if review.state == "APPROVED":
                         self.positive += 1
-                    elif review.state in ('REQUEST_CHANGES', 'CHANGES_REQUESTED'):
+                    elif review.state in ("REQUEST_CHANGES", "CHANGES_REQUESTED"):
                         self.negative += 1
-                    elif review.state == 'PENDING' or review.state == '':
+                    elif review.state in ("PENDING", ""):
                         self.pending += 1
 
         self.mergeable = gh_pr.mergeable
         self.mergeable_state = gh_pr.mergeable_state
         self.title = gh_pr.title
-        self.description = gh_pr.body
+        self.description = gh_pr.body or ""
 
         self.head = gh_pr.head.ref
         self.base = gh_pr.base.ref
         self._dependents = dependents if dependents else []
-        self.start_time = time.time()
+        self.start_time = self.generate_start_time()
+
+    @staticmethod
+    def generate_start_time() -> float:
+        return time.time()
 
     @property
-    def dependents(self) -> List['PR']:
+    def dependents(self) -> list["PR"]:
         return self._dependents
 
     @dependents.setter
-    def dependents(self, value: List['PR']):
+    def dependents(self, value: list["PR"]):
         self._dependents = value
 
     def is_ready_to_merge(self) -> bool:
         """
-        Determine this PR has met the requirements to be merged.
+        Determine if this PR has met the requirements to be merged.
         """
-        return self.positive > 0 and self.negative < 1 and self.pending < 1 and self.mergeable and self.blessed \
-               and self.mergeable_state in ('clean', 'behind')
+        return bool(
+            self.positive > 0
+            and self.negative < 1
+            and self.pending < 1
+            and self.mergeable
+            and self.blessed
+            and self.mergeable_state in ("clean", "behind")
+        )
 
     def __hash__(self):
         return self.nb
 
     def __eq__(self, other):
-        if type(other) is not PR:
+        if not isinstance(other, PR):
             return other == self.nb  # so you can find them by number
         return other.nb == self.nb
 
     def __str__(self):
-        blessed = ':angel:' if self.blessed else ''
-        return f'[#{self.nb}]({self.url}) {blessed} ({self.user})'
+        blessed = ":angel:" if self.blessed else ""
+        return f"[#{self.nb}]({self.url}) {blessed} ({self.user})"
 
     def get_queue_time(self) -> float:
-        """Return how long a PR has been in the queue"""
+        """Return how long a PR has been in the queue."""
         return time.time() - self.start_time
 
 
@@ -91,6 +102,7 @@ class PRTransition(Enum):
     """
     Various transitions of states for a PR.
     """
+
     NEW_BASE = auto()
     NEW_BASE_ERROR = auto()
     GOT_POSITIVE = auto()
@@ -108,4 +120,4 @@ class PRTransition(Enum):
 
 
 # This defines the feedback for a PR and the various states it went through.
-PRTransitionParams = Tuple[PRTransition, Mapping[str, Tuple]]
+PRTransitionParams = tuple[PRTransition, Any]
