@@ -1,5 +1,15 @@
-__pycache__
+*.pyc
+__pycache__/
+*.egg-info/
 .cache/
 .mypy_cache/
 .pytest_cache/
+.ruff_cache/
+.venv/
 .vscode/
+build/
+dist/
+/.idea
+/atlassian-ide-plugin.xml
+/.settings
+/config.py

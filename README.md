@@ -1,64 +1,115 @@
-[![CI Status](https://img.shields.io/travis/errbotio/err-mergequeue/master.svg)](https://travis-ci.org/errbotio/err-mergequeue/)
-[![License: MIT](https://img.shields.io/badge/License-Apachev2-yellow.svg)](https://choosealicense.com/licenses/apache-2.0/#)
+err-mergequeue
+==============
 
-This is a chat based Github merge queue plugin for Errbot.
+*This is a plugin for [errbot](https://errbot.io/)
+providing a chat-based GitHub pull request merge queue.*
 
-## Base setup
 
-1. Deploy an instance of Errbot if you don't have one already. See [here](http://errbot.io/en/latest/user_guide/setup.html).
+Installation
+------------
 
-2. Talking to Errbot privately as a bot administrator, install the plugin repo for mergequeue.
-```
-!repos install https://github.com/errbotio/err-mergequeue
-```
+### Using Errbot's `!repos install`
 
-3. Create a github API key for example create a user for the bot and generate a [personal token](https://github.com/settings/tokens).
+Execute `!repos install errbotio/err-mergequeue`.
 
-4. Still talking to Errbot privately as a bot administrator, set the github key with:
+Dependencies can be installed using `pip install -r requirements.txt` on the command line
+or automatically by the bot by setting `AUTOINSTALL_DEPS = True` in your `config.py`.
 
-```
-!plugin config Merge {'github-token': 'cafecafecafecafecafecafecafecafecafecafe'}
-```
+### Using `pip` (entry point package)
 
-5. Issuing `!help` should give you a new set of commands related to mergequeue.
-
-## Linking a repo to a chat room/channel
-
-You need to be in the channel you want to setup the repo in and pass it on as a parameter for `!merge config` for
-example:
-
-```
-!merge config errbotio/errbot
+```bash
+pip install git+https://github.com/errbotio/err-mergequeue.git
 ```
 
-## adding saints
+Errbot will automatically discover the plugin via the `errbot.plugins` entry point.
 
-Saints are people that can "bless" PRs on the queue. We made this feature as a "last check" before merge.
-The person identifier needs to be in the recognized format for the chat backend ie starting with @ for example with Slack.
 
-```
-!merge canonize @gbin
-```
+Configuration
+-------------
 
-## Basic workflow
+1. Generate a GitHub [personal access token](https://github.com/settings/tokens) for the bot account.
 
-A user can add a PR at the bottom of the queue with `!merge ask`
+2. Talking to Errbot privately as a bot administrator, configure the GitHub token:
 
-```
+   ```text
+   !plugin config Merge {'github-token': 'your-github-token'}
+   ```
+
+3. In the chat room/channel you want to link to a repository, configure the repository:
+
+   ```text
+   !merge config errbotio/errbot
+   ```
+
+4. Optionally add saints — users authorized to bless, bump, sink, or excommunicate PRs in the queue
+   (using your chat backend's identifier format, e.g., `@username` on Slack):
+
+   ```text
+   !merge canonize @gbin
+   ```
+
+5. Optionally enable Datadog metrics/events for the room's queue:
+
+   ```text
+   !merge statsplugin datadog <api-key>
+   ```
+
+
+Usage
+-----
+
+Execute `!help Merge` (or `!merge help`) to get an overview of available commands.
+
+### Examples
+
+```text
 !merge ask 123
-```
-
-A saint can bless the PR.
-```
 !merge bless 123
+!merge list
+!merge status
+!merge status -v
+!merge bump 123
+!merge sink 123
+!merge excommunicate 123
+!merge rm 123
+!merge depth 3
+!merge saints
+!merge check
 ```
 
-The bot will merge the base of the PR into the PR to put it up to date (and possibly trigger a CI build).
-Once the PR is meeting all the requirements set on github to be merged, it will merge it.
-
-## More ...
-
-You can bump PRs on the queue, change the cumber of concurrent updated PRs, etc...
-Checkout `!help` for more.
+Once a PR is blessed, the bot keeps up to `depth` PRs updated with their base branch and automatically merges them
+once all GitHub review and status check requirements are met.
 
 
+Testing & Development
+---------------------
+
+Requires Python 3.12 or newer.
+
+1. Create a virtual environment and install the plugin with development dependencies:
+
+   ```bash
+   python3 -m venv .venv
+   source .venv/bin/activate
+   pip install ".[dev]"
+   ```
+
+2. Run the test suite:
+
+   ```bash
+   pytest -v
+   ```
+
+3. Run linting, import sorting, and formatting checks (or install the git pre-commit hook):
+
+   ```bash
+   ruff check .
+   ruff format --check .
+   ```
+
+   To run checks automatically before every commit:
+
+   ```bash
+   pre-commit install
+   pre-commit run --all-files
+   ```

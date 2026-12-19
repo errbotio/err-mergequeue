@@ -1,3 +1,2 @@
-PyGithub
-pytest
-
+datadog>=0.56.0
+PyGithub>=2.11.0
